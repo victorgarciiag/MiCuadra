@@ -1,0 +1,23 @@
+# PRs semanales con actualizaciones (agrupadas para no llenar el repo de PRs). El CI las prueba.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /micuadra-backend
+    schedule: { interval: weekly }
+    groups:
+      backend: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directory: /micuadra-frontend
+    schedule: { interval: weekly }
+    groups:
+      angular: { patterns: ["@angular*", "zone.js", "typescript"] }
+      resto: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directories: [/micuadra-backend, /micuadra-frontend]
+    schedule: { interval: weekly }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

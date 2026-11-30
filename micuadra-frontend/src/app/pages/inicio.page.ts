@@ -2,9 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api } from '../api.service';
+import { Auth } from '../auth.service';
+import { AvisosStore, diasHasta } from '../avisos.store';
 import { Avatar } from '../ui/avatar.component';
 import { Icono } from '../ui/icono.component';
-import { Aviso, Concurso, Evento, TIPOS_SALUD, TipoEvento, hoyIso, isoDe, mesActual } from '../models';
+import { Concurso, Evento, TIPOS_SALUD, TipoEvento, hoyIso, isoDe, mesActual } from '../models';
 
 interface Dia { iso: string; fecha: Date; eventos: Evento[]; }
 
@@ -14,7 +16,7 @@ interface Dia { iso: string; fecha: Date; eventos: Evento[]; }
   template: `
     <div class="cabecera">
       <div>
-        <h1>{{ saludo }}</h1>
+        <h1>{{ saludo }}{{ nombre ? ', ' + nombre : '' }}</h1>
         <p>{{ hoy | date:'EEEE, d \\'de\\' MMMM' }}, así va tu semana</p>
       </div>
       <a class="boton secundario gasto-mes" routerLink="/gastos">Este mes llevas <b>{{ gastoMes() | currency:'EUR':'symbol':'1.0-0' }}</b> en gastos</a>
@@ -55,15 +57,16 @@ interface Dia { iso: string; fecha: Date; eventos: Evento[]; }
       <section class="tarjeta">
         <header><h2>Pendiente de salud</h2></header>
         <ul class="filas">
-          @for (a of avisos(); track a.caballoId + a.tipo) {
+          @for (a of avisos.lista(); track a.caballoId + a.tipo) {
             <li>
               <mc-avatar [nombre]="a.caballo" [tam]="32" />
               <div class="principal">
-                <a [routerLink]="['/caballos', a.caballoId]">{{ TIPOS_SALUD[a.tipo] }} de {{ a.caballo }}</a>
+                <a [routerLink]="['/caballos', a.caballoId]" [queryParams]="{ ver: 'salud' }">{{ TIPOS_SALUD[a.tipo] }} de {{ a.caballo }}</a>
                 <span class="tenue pequeno">{{ a.fecha | date:'EEEE d \\'de\\' MMMM' }}</span>
               </div>
               @if (a.fecha < hoyIso) { <span class="etiqueta roja">ATRASADO</span> }
               @else if (dias_(a.fecha) <= 7) { <span class="etiqueta ambar">ESTA SEMANA</span> }
+              <button class="secundario hecho" (click)="avisos.hecho(a)" title="Apuntarlo como hecho hoy">Hecho</button>
             </li>
           } @empty { <li class="vacio">Todo al día 👌</li> }
         </ul>
@@ -88,6 +91,7 @@ interface Dia { iso: string; fecha: Date; eventos: Evento[]; }
   `,
   styles: `
     .gasto-mes { font-weight: 500; }
+    .hecho { padding: 5px 12px; min-height: 0; font-size: 13px; }
     .navegacion { display: flex; gap: 6px; }
     .navegacion button { padding: 7px 10px; }
     .calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; }
@@ -129,6 +133,7 @@ export class InicioPage {
   readonly TIPOS_SALUD = TIPOS_SALUD;
   readonly hoy = new Date();
   readonly hoyIso = hoyIso();
+  readonly nombre = inject(Auth).usuario()?.nombre;
   readonly saludo = this.hoy.getHours() < 14 ? 'Buenos días' : this.hoy.getHours() < 21 ? 'Buenas tardes' : 'Buenas noches';
   readonly leyenda: { tipo: TipoEvento; nombre: string }[] = [
     { tipo: 'SESION', nombre: 'Sesiones' },
@@ -138,7 +143,7 @@ export class InicioPage {
   /** 0 = semana actual, -1 = anterior, 1 = siguiente */
   semana = signal(0);
   eventos = signal<Evento[]>([]);
-  avisos = signal<Aviso[]>([]);
+  readonly avisos = inject(AvisosStore);
   concursos = signal<Concurso[]>([]);
   gastoMes = signal(0);
 
@@ -157,7 +162,6 @@ export class InicioPage {
   }));
 
   constructor() {
-    this.api.avisos().subscribe(a => this.avisos.set(a));
     this.api.concursos().subscribe(k => this.concursos.set(k.slice(0, 4)));
     this.api.gastosDelMes(mesActual()).subscribe(g => this.gastoMes.set(g.reduce((t, x) => t + Number(x.importe), 0)));
     this.cargarSemana();
@@ -165,9 +169,7 @@ export class InicioPage {
 
   nombres(k: Concurso) { return k.caballos.map(c => c.nombre).join(', '); }
 
-  dias_(fecha: string) {
-    return Math.round((new Date(fecha + 'T12:00').getTime() - new Date().setHours(12, 0, 0, 0)) / 86_400_000);
-  }
+  dias_(fecha: string) { return diasHasta(fecha); }
 
   irASemana(n: number) {
     this.semana.set(n);

@@ -2,6 +2,8 @@ package com.micuadra;
 
 import com.micuadra.domain.*;
 import com.micuadra.repo.*;
+import com.micuadra.seguridad.Cuentas;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -10,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Unos pocos datos de prueba si la base de datos está vacía. */
+/** En una BD vacía: cuenta "demo" con unos pocos datos de prueba (para enseñar la app). */
 @Component
 @ConditionalOnProperty(name = "micuadra.datos-demo", havingValue = "true")
 public class DatosDemo implements CommandLineRunner {
@@ -20,20 +22,29 @@ public class DatosDemo implements CommandLineRunner {
     private final SesionRepository sesiones;
     private final GastoRepository gastos;
     private final ConcursoRepository concursos;
+    private final UsuarioRepository usuarios;
+    private final Cuentas cuentas;
+    private final String demoPassword;
+    private Usuario demo;
 
     public DatosDemo(CaballoRepository caballos, EventoSaludRepository eventos, SesionRepository sesiones,
-                     GastoRepository gastos, ConcursoRepository concursos) {
+                     GastoRepository gastos, ConcursoRepository concursos, UsuarioRepository usuarios,
+                     Cuentas cuentas, @Value("${micuadra.demo-password:}") String demoPassword) {
         this.caballos = caballos;
         this.eventos = eventos;
         this.sesiones = sesiones;
         this.gastos = gastos;
         this.concursos = concursos;
+        this.usuarios = usuarios;
+        this.cuentas = cuentas;
+        this.demoPassword = demoPassword;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (caballos.count() > 0) return;
+        if (demoPassword.isBlank() || usuarios.count() > 0 || caballos.count() > 0) return;
+        demo = cuentas.registrar("demo", "demo@micuadra.app", demoPassword, "Demo");
         LocalDate hoy = LocalDate.now();
 
         Caballo quijote = caballo("Quijote", "PRE", "Macho castrado", "Tordo");
@@ -50,6 +61,7 @@ public class DatosDemo implements CommandLineRunner {
         gasto(quijote, hoy.minusDays(1), CategoriaGasto.CLASES, "Clase de salto", "35");
 
         var concurso = new Concurso();
+        concurso.setPropietario(demo);
         concurso.setNombre("CSN 2* Sevilla");
         concurso.setLugar("Sevilla");
         concurso.setFechaInicio(hoy.plusDays(12));
@@ -59,6 +71,7 @@ public class DatosDemo implements CommandLineRunner {
 
     private Caballo caballo(String nombre, String raza, String sexo, String capa) {
         var c = new Caballo();
+        c.setPropietario(demo);
         c.setNombre(nombre);
         c.setRaza(raza);
         c.setSexo(sexo);

@@ -1,3 +1,14 @@
+server:
+  # Detrás de Nginx + Cloudflare: respeta X-Forwarded-Proto (cookies "Secure" en HTTPS)
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 30d
+      cookie:
+        http-only: true
+        same-site: lax
+        max-age: 30d
+
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/micuadra}
@@ -5,10 +16,30 @@ spring:
     password: ${DB_PASSWORD:micuadra}
   jpa:
     hibernate:
-      ddl-auto: update   # demo: en cuanto haya datos reales, pasar a Flyway
+      ddl-auto: validate   # el esquema lo lleva Flyway (src/main/resources/db/migration)
     open-in-view: false
+  flyway:
+    # Una BD creada antes de Flyway (con ddl-auto=update) se toma como V1 y solo se aplica lo nuevo
+    baseline-on-migrate: true
+    baseline-version: 1
+  session:
+    jdbc:
+      initialize-schema: never   # tablas creadas en V2
+  mvc:
+    problemdetails:
+      enabled: true
   jackson:
     default-property-inclusion: non_null
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 micuadra:
   datos-demo: ${DATOS_DEMO:true}
+  # Cuenta demo que se crea con los datos de prueba en una BD vacía (vacío = no se crea)
+  demo-password: ${DEMO_PASSWORD:demo1234}
+  # Quien se registre con este usuario (o email) se queda con los caballos y concursos creados antes del login
+  propietario-inicial: ${PROPIETARIO_INICIAL:}

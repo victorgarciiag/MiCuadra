@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Api } from '../api.service';
+import { Mensajes } from '../ui/mensajes';
 import { Avatar } from '../ui/avatar.component';
 import { Icono } from '../ui/icono.component';
 import { reducirFoto } from '../ui/foto';
@@ -48,21 +49,23 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
             <section class="tarjeta">
               <ul class="filas">
                 @for (s of sesiones(); track s.id) {
-                  <li>
+                  <li class="editable" [class.seleccionada]="editSesion() === s.id" (click)="editarSesion(s)">
                     <div class="fecha"><b>{{ s.fecha | date:'d' }}</b><span>{{ s.fecha | date:'MMM' }}</span></div>
                     <div class="principal">
                       <strong>{{ TIPOS_SESION[s.tipo] }}@if (s.duracionMin) {<span class="tenue">, {{ s.duracionMin }} min</span>}</strong>
                       @if (s.notas) { <span class="tenue pequeno">{{ s.notas }}</span> }
                     </div>
                     @if (s.valoracion) { <span class="cara" [title]="VALORACIONES[s.valoracion].texto">{{ VALORACIONES[s.valoracion].cara }}</span> }
-                    <button class="quitar" (click)="borrarSesion(s.id)" aria-label="Borrar sesión">✕</button>
                   </li>
-                } @empty { <li class="vacio">Aún no hay sesiones. Apunta la de hoy 👉</li> }
+                } @empty { <li class="vacio">Aún no hay sesiones. Apunta la de hoy.</li> }
               </ul>
             </section>
 
-            <section class="tarjeta">
-              <header><h2>Apuntar sesión</h2></header>
+            <section class="tarjeta" id="form-sesion">
+              <header>
+                <h2>{{ editSesion() ? 'Editar sesión' : 'Apuntar sesión' }}</h2>
+                @if (editSesion()) { <button type="button" class="secundario cancelar" (click)="cancelarSesion()">Cancelar</button> }
+              </header>
               <div class="formulario">
                 <div class="chips">
                   @for (t of tiposSesion; track t) {
@@ -87,7 +90,10 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
                 }
                 <label>Notas<textarea rows="2" [(ngModel)]="sesion.notas" placeholder="Opcional"></textarea></label>
                 <label>Fecha<input type="date" [(ngModel)]="sesion.fecha"></label>
-                <button (click)="guardarSesion()">Guardar sesión</button>
+                <div class="botones">
+                  <button (click)="guardarSesion()">{{ editSesion() ? 'Guardar cambios' : 'Guardar sesión' }}</button>
+                  @if (editSesion(); as id) { <button type="button" class="quitar" (click)="borrarSesion(id)">Borrar</button> }
+                </div>
               </div>
             </section>
           </div>
@@ -98,7 +104,7 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
             <section class="tarjeta">
               <ul class="filas">
                 @for (e of eventos(); track e.id) {
-                  <li>
+                  <li class="editable" [class.seleccionada]="editSalud() === e.id" (click)="editarSalud(e)">
                     <div class="fecha"><b>{{ e.fecha | date:'d' }}</b><span>{{ e.fecha | date:'MMM yy' }}</span></div>
                     <div class="principal">
                       <strong>{{ TIPOS_SALUD[e.tipo] }}</strong>
@@ -107,13 +113,15 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
                     @if (e.proximaFecha) {
                       <span class="etiqueta" [class.roja]="e.proximaFecha < hoy" [class.ambar]="e.proximaFecha >= hoy">PRÓXIMA {{ e.proximaFecha | date:'d MMM' }}</span>
                     }
-                    <button class="quitar" (click)="borrarSalud(e.id)" aria-label="Borrar registro">✕</button>
                   </li>
                 } @empty { <li class="vacio">Sin registros de salud</li> }
               </ul>
             </section>
-            <section class="tarjeta">
-              <header><h2>Apuntar cuidado</h2></header>
+            <section class="tarjeta" id="form-salud">
+              <header>
+                <h2>{{ editSalud() ? 'Editar cuidado' : 'Apuntar cuidado' }}</h2>
+                @if (editSalud()) { <button type="button" class="secundario cancelar" (click)="cancelarSalud()">Cancelar</button> }
+              </header>
               <form class="formulario" (ngSubmit)="guardarSalud()">
                 <label>Qué se hizo
                   <select name="tipo" [(ngModel)]="salud.tipo">
@@ -126,7 +134,10 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
                 </div>
                 <label>Próxima vez<input type="date" name="proxima" [(ngModel)]="salud.proximaFecha"><span class="pequeno">Si la dejas vacía se calcula sola.</span></label>
                 <label>Notas<input name="notas" [(ngModel)]="salud.notas"></label>
-                <button>Guardar</button>
+                <div class="botones">
+                  <button>{{ editSalud() ? 'Guardar cambios' : 'Guardar' }}</button>
+                  @if (editSalud(); as id) { <button type="button" class="quitar" (click)="borrarSalud(id)">Borrar</button> }
+                </div>
               </form>
             </section>
           </div>
@@ -137,20 +148,22 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
             <section class="tarjeta">
               <ul class="filas">
                 @for (g of gastos(); track g.id) {
-                  <li>
+                  <li class="editable" [class.seleccionada]="editGasto() === g.id" (click)="editarGasto(g)">
                     <div class="fecha"><b>{{ g.fecha | date:'d' }}</b><span>{{ g.fecha | date:'MMM' }}</span></div>
                     <div class="principal">
                       <strong>{{ g.concepto || CATEGORIAS[g.categoria] }}</strong>
                       <span class="tenue pequeno">{{ CATEGORIAS[g.categoria] }}</span>
                     </div>
                     <strong>{{ g.importe | currency:'EUR' }}</strong>
-                    <button class="quitar" (click)="borrarGasto(g.id)" aria-label="Borrar gasto">✕</button>
                   </li>
                 } @empty { <li class="vacio">Sin gastos apuntados</li> }
               </ul>
             </section>
-            <section class="tarjeta">
-              <header><h2>Apuntar gasto</h2></header>
+            <section class="tarjeta" id="form-gasto">
+              <header>
+                <h2>{{ editGasto() ? 'Editar gasto' : 'Apuntar gasto' }}</h2>
+                @if (editGasto()) { <button type="button" class="secundario cancelar" (click)="cancelarGasto()">Cancelar</button> }
+              </header>
               <form class="formulario" (ngSubmit)="guardarGasto()">
                 <div class="chips">
                   @for (k of categorias; track k) {
@@ -162,7 +175,10 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
                   <label>Fecha<input type="date" name="fecha" [(ngModel)]="gasto.fecha"></label>
                 </div>
                 <label>Concepto<input name="concepto" [(ngModel)]="gasto.concepto" placeholder="Opcional"></label>
-                <button [disabled]="gasto.importe == null">Guardar gasto</button>
+                <div class="botones">
+                  <button [disabled]="gasto.importe == null">{{ editGasto() ? 'Guardar cambios' : 'Guardar gasto' }}</button>
+                  @if (editGasto(); as id) { <button type="button" class="quitar" (click)="borrarGasto(id)">Borrar</button> }
+                </div>
               </form>
             </section>
           </div>
@@ -182,7 +198,6 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
               <label class="ancho">Notas<textarea name="notas" rows="3" [(ngModel)]="ficha.notas"></textarea></label>
               <div class="acciones ancho">
                 <button>Guardar cambios</button>
-                @if (guardado()) { <span class="tenue">Guardado ✓</span> }
                 <button type="button" class="quitar" (click)="borrarCaballo()">Eliminar caballo</button>
               </div>
             </form>
@@ -209,6 +224,13 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
     .caras button:hover { background: var(--acento-suave); filter: none; opacity: 1; }
     .caras button.activo { background: var(--acento-suave); filter: none; opacity: 1; box-shadow: inset 0 0 0 2px var(--acento); }
     .cara { font-size: 20px; }
+    .editable { cursor: pointer; transition: background .12s; }
+    .editable:hover { background: var(--fondo); }
+    .editable.seleccionada { background: var(--acento-suave); box-shadow: inset 3px 0 0 var(--acento); }
+    .cancelar { padding: 5px 12px; font-size: 13px; }
+    .botones { display: flex; align-items: center; gap: 8px; }
+    .botones > :first-child { flex: 1; }
+    [id^="form-"] { scroll-margin-top: 80px; }
     @media (max-width: 820px) {
       .resumen div { flex: 1; }
       .caras { justify-content: space-between; }
@@ -223,9 +245,12 @@ type Pestana = 'diario' | 'salud' | 'gastos' | 'ficha';
 })
 export class CaballoPage implements OnInit {
   id = input.required<string>();
+  /** Pestaña a abrir (?ver=salud), p. ej. desde un aviso */
+  ver = input<string>();
 
   private api = inject(Api);
   private router = inject(Router);
+  private mensajes = inject(Mensajes);
 
   readonly TIPOS_SESION = TIPOS_SESION;
   readonly TIPOS_SALUD = TIPOS_SALUD;
@@ -245,7 +270,9 @@ export class CaballoPage implements OnInit {
   eventos = signal<EventoSalud[]>([]);
   gastos = signal<Gasto[]>([]);
   pestana = signal<Pestana>('diario');
-  guardado = signal(false);
+  editSesion = signal<number | null>(null);
+  editSalud = signal<number | null>(null);
+  editGasto = signal<number | null>(null);
 
   descripcion = computed(() => {
     const c = this.caballo();
@@ -264,6 +291,8 @@ export class CaballoPage implements OnInit {
   private get caballoId() { return Number(this.id()); }
 
   ngOnInit() {
+    const ver = this.ver();
+    if (this.pestanas.some(p => p.id === ver)) this.pestana.set(ver as Pestana);
     this.api.caballo(this.caballoId).subscribe(c => {
       this.caballo.set(c);
       const { id: _id, ...resto } = c;
@@ -281,45 +310,91 @@ export class CaballoPage implements OnInit {
     this.guardarFicha();
   }
 
+  // ----- Diario -----
+  editarSesion(s: Sesion) {
+    this.editSesion.set(s.id);
+    this.sesion = { fecha: s.fecha, tipo: s.tipo, duracionMin: s.duracionMin ?? null, valoracion: s.valoracion ?? null, notas: s.notas ?? '' };
+    verFormulario('form-sesion');
+  }
+
+  cancelarSesion() { this.editSesion.set(null); this.sesion = this.sesionVacia(); }
+
   guardarSesion() {
     const datos = this.sesion.tipo === 'DESCANSO' ? { ...this.sesion, duracionMin: null, valoracion: null } : this.sesion;
-    this.api.crearSesion(this.caballoId, datos).subscribe(() => {
-      this.sesion = this.sesionVacia();
+    const id = this.editSesion();
+    (id ? this.api.actualizarSesion(id, datos) : this.api.crearSesion(this.caballoId, datos)).subscribe(() => {
+      this.mensajes.ok(id ? 'Sesión actualizada' : 'Sesión apuntada');
+      this.cancelarSesion();
       this.cargarSesiones();
     });
   }
 
-  borrarSesion(id: number) { this.api.borrarSesion(id).subscribe(() => this.cargarSesiones()); }
+  borrarSesion(id: number) {
+    if (!confirm('¿Borrar esta sesión?')) return;
+    this.api.borrarSesion(id).subscribe(() => { this.mensajes.ok('Sesión borrada'); this.cancelarSesion(); this.cargarSesiones(); });
+  }
+
+  // ----- Salud -----
+  editarSalud(e: EventoSalud) {
+    this.editSalud.set(e.id);
+    this.salud = { tipo: e.tipo, fecha: e.fecha, proximaFecha: e.proximaFecha ?? '', coste: e.coste ?? null, notas: e.notas ?? '' };
+    verFormulario('form-salud');
+  }
+
+  cancelarSalud() { this.editSalud.set(null); this.salud = this.saludVacia(); }
 
   guardarSalud() {
-    this.api.crearSalud(this.caballoId, { ...this.salud, proximaFecha: this.salud.proximaFecha || null }).subscribe(() => {
-      this.salud = this.saludVacia();
+    const datos = { ...this.salud, proximaFecha: this.salud.proximaFecha || null };
+    const id = this.editSalud();
+    (id ? this.api.actualizarSalud(id, datos) : this.api.crearSalud(this.caballoId, datos)).subscribe(() => {
+      this.mensajes.ok(id ? 'Cuidado actualizado' : 'Cuidado apuntado');
+      this.cancelarSalud();
       this.cargarSalud();
     });
   }
 
-  borrarSalud(id: number) { this.api.borrarSalud(id).subscribe(() => this.cargarSalud()); }
+  borrarSalud(id: number) {
+    if (!confirm('¿Borrar este registro de salud?')) return;
+    this.api.borrarSalud(id).subscribe(() => { this.mensajes.ok('Registro borrado'); this.cancelarSalud(); this.cargarSalud(); });
+  }
+
+  // ----- Gastos -----
+  editarGasto(g: Gasto) {
+    this.editGasto.set(g.id);
+    this.gasto = { categoria: g.categoria, importe: Number(g.importe), fecha: g.fecha, concepto: g.concepto ?? '' };
+    verFormulario('form-gasto');
+  }
+
+  cancelarGasto() { this.editGasto.set(null); this.gasto = { ...this.gastoVacio(), categoria: this.gasto.categoria }; }
 
   guardarGasto() {
-    this.api.crearGasto(this.caballoId, this.gasto).subscribe(() => {
-      this.gasto = { ...this.gastoVacio(), categoria: this.gasto.categoria };
+    const id = this.editGasto();
+    (id ? this.api.actualizarGasto(id, this.gasto) : this.api.crearGasto(this.caballoId, this.gasto)).subscribe(() => {
+      this.mensajes.ok(id ? 'Gasto actualizado' : 'Gasto apuntado');
+      this.cancelarGasto();
       this.cargarGastos();
     });
   }
 
-  borrarGasto(id: number) { this.api.borrarGasto(id).subscribe(() => this.cargarGastos()); }
+  borrarGasto(id: number) {
+    if (!confirm('¿Borrar este gasto?')) return;
+    this.api.borrarGasto(id).subscribe(() => { this.mensajes.ok('Gasto borrado'); this.cancelarGasto(); this.cargarGastos(); });
+  }
 
+  // ----- Ficha -----
   guardarFicha() {
     this.api.actualizarCaballo(this.caballoId, this.ficha).subscribe(c => {
       this.caballo.set(c);
-      this.guardado.set(true);
-      setTimeout(() => this.guardado.set(false), 2000);
+      this.mensajes.ok('Ficha guardada');
     });
   }
 
   borrarCaballo() {
     if (confirm('¿Eliminar este caballo y todo su historial?')) {
-      this.api.borrarCaballo(this.caballoId).subscribe(() => this.router.navigate(['/caballos']));
+      this.api.borrarCaballo(this.caballoId).subscribe(() => {
+        this.mensajes.ok('Caballo eliminado');
+        this.router.navigate(['/caballos']);
+      });
     }
   }
 
@@ -338,4 +413,9 @@ export class CaballoPage implements OnInit {
   private gastoVacio() {
     return { categoria: 'PUPILAJE' as CategoriaGasto, importe: null as number | null, fecha: hoyIso(), concepto: '' };
   }
+}
+
+/** En el móvil el formulario puede quedar fuera de la vista al tocar una fila */
+function verFormulario(id: string) {
+  setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
