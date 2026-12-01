@@ -39,7 +39,5 @@ management:
 
 micuadra:
   datos-demo: ${DATOS_DEMO:true}
-  # Cuenta demo que se crea con los datos de prueba en una BD vacía (vacío = no se crea)
-  demo-password: ${DEMO_PASSWORD:demo1234}
-  # Quien se registre con este usuario (o email) se queda con los caballos y concursos creados antes del login
-  propietario-inicial: ${PROPIETARIO_INICIAL:}
+  # Contraseña del usuario de pruebas "micuadra" (ver DatosDemo)
+  demo-password: ${DEMO_PASSWORD:micuadra}

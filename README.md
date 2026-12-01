@@ -12,8 +12,7 @@ cd micuadra-backend && mvn spring-boot:run           # API en http://localhost:8
 cd micuadra-frontend && npm install && npx ng serve  # http://localhost:4200 (proxy /api -> :8080)
 ```
 
-- En una BD vacía se crea la cuenta **demo / demo1234** con unos pocos datos de prueba (`DATOS_DEMO=false` para no crearla).
-- Si tu BD local es de antes del login: `docker compose down -v && docker compose up -d` para empezar de cero, o arranca el backend con `PROPIETARIO_INICIAL=tu-usuario` y regístrate con ese usuario para quedarte con los caballos que ya había.
+- Entra con **micuadra / micuadra**.
 - Tests: `cd micuadra-backend && mvn verify` (necesita Docker abierto: levanta un Postgres con Testcontainers).
 
 ## Qué hay
@@ -25,6 +24,10 @@ cd micuadra-frontend && npm install && npx ng serve  # http://localhost:4200 (pr
 - **Gastos:** total del mes por categoría y por caballo.
 - **Mi cuenta:** nombre y email, cambio de contraseña (cierra las otras sesiones) y baja con borrado de todos los datos.
 - **Instalable en el móvil (PWA):** en Safari/Chrome, *Añadir a pantalla de inicio*.
+
+## Usuario de pruebas
+
+**`micuadra`**, el mismo en desarrollo y preproducción. Se crea solo al arrancar (con unos datos de ejemplo) y su contraseña es la de `DEMO_PASSWORD`: `micuadra` en local si no pones nada, la del `.env` en el servidor. En producción, `DATOS_DEMO=false`.
 
 ## Seguridad
 
@@ -44,7 +47,7 @@ Una BD creada antes de Flyway se toma como V1 y solo se aplica lo nuevo.
 
 La app corre en el HP con Docker; el túnel de Cloudflare (`cloudflared`, URL `trycloudflare.com`) solo la publica en internet.
 
-Primera vez, en `~/server/micuadra`: `cp .env.example .env` y rellénalo (`DB_PASSWORD`, `PROPIETARIO_INICIAL`...).
+Primera vez, en `~/server/micuadra`: `cp .env.example .env` y rellénalo (`DB_PASSWORD`, `DEMO_PASSWORD`...).
 
 ```bash
 ssh servidor            # o servidor-fuera (Tailscale)

@@ -3,19 +3,28 @@ package com.micuadra;
 import com.micuadra.domain.*;
 import com.micuadra.repo.*;
 import com.micuadra.seguridad.Cuentas;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** En una BD vacía: cuenta "demo" con unos pocos datos de prueba (para enseñar la app). */
+/**
+ * Usuario de pruebas "micuadra", el mismo en desarrollo y preproducción (en producción: DATOS_DEMO=false).
+ * En cada arranque: si no existe se crea con datos de ejemplo, y su contraseña se pone al día con DEMO_PASSWORD.
+ */
 @Component
 @ConditionalOnProperty(name = "micuadra.datos-demo", havingValue = "true")
 public class DatosDemo implements CommandLineRunner {
+
+    public static final String USUARIO = "micuadra";
+    private static final Logger log = LoggerFactory.getLogger(DatosDemo.class);
 
     private final CaballoRepository caballos;
     private final EventoSaludRepository eventos;
@@ -24,12 +33,13 @@ public class DatosDemo implements CommandLineRunner {
     private final ConcursoRepository concursos;
     private final UsuarioRepository usuarios;
     private final Cuentas cuentas;
-    private final String demoPassword;
+    private final PasswordEncoder encoder;
+    private final String password;
     private Usuario demo;
 
     public DatosDemo(CaballoRepository caballos, EventoSaludRepository eventos, SesionRepository sesiones,
                      GastoRepository gastos, ConcursoRepository concursos, UsuarioRepository usuarios,
-                     Cuentas cuentas, @Value("${micuadra.demo-password:}") String demoPassword) {
+                     Cuentas cuentas, PasswordEncoder encoder, @Value("${micuadra.demo-password:}") String password) {
         this.caballos = caballos;
         this.eventos = eventos;
         this.sesiones = sesiones;
@@ -37,14 +47,29 @@ public class DatosDemo implements CommandLineRunner {
         this.concursos = concursos;
         this.usuarios = usuarios;
         this.cuentas = cuentas;
-        this.demoPassword = demoPassword;
+        this.encoder = encoder;
+        this.password = password;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (demoPassword.isBlank() || usuarios.count() > 0 || caballos.count() > 0) return;
-        demo = cuentas.registrar("demo", "demo@micuadra.app", demoPassword, "Demo");
+        if (password.isBlank()) {
+            log.warn("DATOS_DEMO=true pero DEMO_PASSWORD está vacío: no se crea el usuario '{}'", USUARIO);
+            return;
+        }
+        var existente = usuarios.findByUsername(USUARIO);
+        if (existente.isPresent()) {
+            demo = existente.get();
+            if (!encoder.matches(password, demo.getPassword())) demo.setPassword(encoder.encode(password));
+        } else {
+            demo = cuentas.registrar(USUARIO, "micuadra@micuadra.app", password, "MiCuadra");
+            crearEjemplos();
+            log.info("Usuario de pruebas '{}' creado con datos de ejemplo", USUARIO);
+        }
+    }
+
+    private void crearEjemplos() {
         LocalDate hoy = LocalDate.now();
 
         Caballo quijote = caballo("Quijote", "PRE", "Macho castrado", "Tordo");

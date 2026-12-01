@@ -31,7 +31,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DATOS_DEMO: ${DATOS_DEMO:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
-      PROPIETARIO_INICIAL: ${PROPIETARIO_INICIAL:-}
       JAVA_TOOL_OPTIONS: ${JAVA_OPTS}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
