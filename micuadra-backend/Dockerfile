@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ---- Etapa 1: compilar con Maven ----
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /app
 COPY pom.xml .
 # Descarga dependencias en una capa aparte (y en caché) para no repetirlo en cada build
